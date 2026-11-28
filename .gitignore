@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Release artifacts (built by .github/workflows/release.yml)
+dist/
+
+# Terraform working files: never commit state, plans or provider caches.
+# (Test fixtures are plain .tf/.json files and stay tracked.)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+secrets.tfvars
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store

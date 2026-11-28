@@ -1,0 +1,46 @@
+name: Bug report
+description: A script crashed, reported a wrong finding, or a skill gave wrong or unsafe advice
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste state files, plan files, plan JSON with real values, tfvars with secrets or cloud credentials.**
+        Reduce the input to the few blocks or resource changes that reproduce the problem and replace values with fakes.
+  - type: dropdown
+    id: skill
+    attributes:
+      label: Skill
+      options:
+        - terraform-plan-review
+        - terraform-security-scan
+        - terraform-state-operations
+        - terraform-module-design
+        - terraform-variables-outputs
+        - terraform-version-pinning
+        - terraform-drift-cost-review
+        - terraform-ci-pipelines
+        - validator / repository tooling
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: The command you ran, its output, and (for wrong findings) a minimal redacted .tf snippet or plan JSON excerpt.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "Terraform 1.9.8 or OpenTofu 1.8, AWS provider 5.80, Python 3.12, Claude Code / Codex CLI"
+    validations:
+      required: true

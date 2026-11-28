@@ -1,0 +1,123 @@
+# Terraform plan on pull requests, apply on main - with GitHub OIDC (no stored cloud keys).
+#
+# Copy to .github/workflows/terraform.yml and adjust:
+#   - TF_DIR: the root module directory
+#   - repository variables AWS_REGION, AWS_PLAN_ROLE_ARN, AWS_APPLY_ROLE_ARN
+#     (roles from oidc-roles.tf; the plan role is read-only)
+#   - a "production" environment with required reviewers (Settings > Environments)
+#   - copy plan_review.py from the terraform-plan-review skill to tools/plan_review.py
+# For OpenTofu replace setup-terraform with opentofu/setup-opentofu@v2 and `terraform` with `tofu`.
+name: terraform
+
+on:
+  pull_request:
+    paths:
+      - "infra/**"
+      - ".github/workflows/terraform.yml"
+  push:
+    branches: [main]
+    paths:
+      - "infra/**"
+      - ".github/workflows/terraform.yml"
+
+permissions:
+  contents: read
+
+env:
+  TF_DIR: infra
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+
+jobs:
+  plan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    concurrency:
+      group: terraform-plan-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    defaults:
+      run:
+        working-directory: ${{ env.TF_DIR }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "~1.9" # match required_version
+          terraform_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Format and validate
+        run: |
+          terraform fmt -check -recursive
+          terraform init -input=false -lockfile=readonly
+          terraform validate -no-color
+
+      - name: Plan
+        run: |
+          terraform plan -input=false -lock-timeout=5m -no-color -out=tfplan
+          terraform show -json tfplan > plan.json
+
+      - name: Review plan and comment on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          python3 "$GITHUB_WORKSPACE/tools/plan_review.py" plan.json --markdown --fail-on none > review.md
+          {
+            echo
+            echo "<details><summary>Full plan</summary>"
+            echo
+            echo '```'
+            terraform show -no-color tfplan | tail -c 60000
+            echo '```'
+            echo "</details>"
+          } >> review.md
+          cat review.md >> "$GITHUB_STEP_SUMMARY"
+          gh pr comment "$PR" --body-file review.md --edit-last || gh pr comment "$PR" --body-file review.md
+
+  apply:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: terraform-apply-production
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: ${{ env.TF_DIR }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "~1.9"
+          terraform_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Plan
+        run: |
+          terraform init -input=false -lockfile=readonly
+          terraform plan -input=false -lock-timeout=5m -no-color -out=tfplan
+          terraform show -json tfplan > plan.json
+
+      - name: Safety gate (stops on destroys of stateful resources)
+        run: python3 "$GITHUB_WORKSPACE/tools/plan_review.py" plan.json --fail-on critical
+
+      - name: Apply the reviewed plan
+        run: terraform apply -input=false -lock-timeout=5m -no-color tfplan

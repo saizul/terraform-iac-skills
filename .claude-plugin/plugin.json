@@ -1,0 +1,25 @@
+{
+  "name": "terraform-iac-skills",
+  "displayName": "Terraform IaC Skills",
+  "version": "0.1.0",
+  "description": "Agent Skills for Terraform and OpenTofu: plan review, offline HCL security scan, state moves/imports, module design, variables/outputs lint, version pinning and lock files, drift and cost review, and CI pipelines with OIDC.",
+  "author": {
+    "name": "Saizul Amin",
+    "url": "https://github.com/saizul"
+  },
+  "homepage": "https://github.com/saizul/terraform-iac-skills",
+  "repository": "https://github.com/saizul/terraform-iac-skills",
+  "license": "MIT",
+  "keywords": [
+    "terraform",
+    "opentofu",
+    "infrastructure-as-code",
+    "iac",
+    "hcl",
+    "devops",
+    "cloud-security",
+    "aws",
+    "github-actions",
+    "oidc"
+  ]
+}

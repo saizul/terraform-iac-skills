@@ -1,0 +1,38 @@
+name: deploy-infra
+on:
+  pull_request_target:
+  push:
+    branches: [main]
+
+env:
+  TF_LOG: DEBUG
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      ARM_CLIENT_SECRET: example-not-a-real-secret
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: hashicorp/setup-terraform@main
+      - uses: example-org/tf-helper
+      - run: terraform init
+      - run: terraform plan
+      - run: terraform apply -auto-approve -lock=false
+      - uses: actions/upload-artifact@v6
+        with:
+          name: plan
+          path: tfplan
+
+  oidc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::111122223333:role/deploy
+          aws-region: eu-west-1
+      - run: terraform plan -input=false
