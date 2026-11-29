@@ -2,7 +2,7 @@
 name: terraform-module-design
 description: Design, refactor, document and version reusable Terraform/OpenTofu modules - when to make a module (and when not), boundaries and composition, the standard layout (main.tf, variables.tf, outputs.tf, versions.tf, README, examples/, tests/*.tftest.hcl), providers passed from the root instead of configured inside, for_each over count, safe naming so a module can be used twice, semantic versioning with tags, CHANGELOG and moved blocks for non-breaking refactors, and `terraform test`. Includes an audit script that flags provider or backend blocks inside modules, hard-coded names, regions and account IDs, `[0]` on count resources in outputs, missing README/inputs/outputs docs, examples, tests and changelog. Use when the user asks to create or review a Terraform module, split a large root module, "should this be a module?", publish a module to a registry or git, version modules, or write module tests.
 license: MIT
-compatibility: Python 3.8+ standard library only for the audit script. `terraform test` needs Terraform 1.6+ (OpenTofu: tofu test).
+compatibility: Python 3.8+ standard library only for the audit script. `terraform test` needs Terraform 1.6+ (or tofu test on OpenTofu).
 metadata:
   author: Saizul Amin
   version: "0.1.0"
